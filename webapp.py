@@ -137,7 +137,8 @@ def make_handler(service: Service, bot_token: str | None = None):
                         fiat=body.get("fiat", "BDT"),
                         trade_type=body.get("trade_type", "BUY"),
                         pay_types=body.get("pay_types") or [],
-                        amount=body.get("amount")))
+                        amount=body.get("amount"),
+                        merchant_only=bool(body.get("merchant_only"))))
                 if parsed.path == "/api/deposit-address":
                     return self._send(200, {"addresses": service.deposit_address(
                         uid, body.get("coin", "USDT"), body.get("network"))})
