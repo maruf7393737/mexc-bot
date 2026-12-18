@@ -143,8 +143,43 @@ class Service:
             score += (r - 50) * 0.35
         if len(closes) >= 20:
             score += max(-12, min(12, (closes[-1] / closes[-20] - 1) * 300))
+        # MACD + volume + short momentum for 5-10 minute outlook
+        macd = hist = None
+        if len(closes) >= 35:
+            def ema_series(vals, n):
+                k = 2 / (n + 1); e = vals[0]; out = [e]
+                for v in vals[1:]:
+                    e = v * k + e * (1 - k); out.append(e)
+                return out
+            e12, e26 = ema_series(closes, 12), ema_series(closes, 26)
+            macd_line = [a - b for a, b in zip(e12, e26)]
+            signal = ema_series(macd_line, 9)
+            macd, hist = macd_line[-1], macd_line[-1] - signal[-1]
+            score += 10 if hist > 0 else -10
+        vols = [c["v"] for c in candles]
+        vol_ratio = None
+        if len(vols) >= 20 and sum(vols[-20:-5]) > 0:
+            vol_ratio = (sum(vols[-5:]) / 5) / (sum(vols[-20:-5]) / 15)
+            if vol_ratio > 1.3 and len(closes) >= 6:
+                score += 6 if closes[-1] > closes[-6] else -6
+        mom5 = (closes[-1] / closes[-6] - 1) * 100 if len(closes) >= 6 else None
+        if mom5 is not None:
+            score += max(-10, min(10, mom5 * 8))
         up = max(5, min(95, round(score)))
+        reasons = []
+        if e9 and e21:
+            reasons.append("EMA9 > EMA21, short trend up" if e9 > e21 else "EMA9 < EMA21, short trend down")
+        if hist is not None:
+            reasons.append("MACD histogram positive" if hist > 0 else "MACD histogram negative")
+        if r is not None:
+            reasons.append(f"RSI {r:.0f}" + (" (overbought risk)" if r > 70 else " (oversold)" if r < 30 else ""))
+        if vol_ratio:
+            reasons.append(f"Volume {vol_ratio:.1f}x average")
+        if mom5 is not None:
+            reasons.append(f"Last 5 candles momentum {mom5:+.2f}%")
         return {"symbol": spot_symbol, "interval": interval, "candles": candles,
+                "macd_hist": hist, "vol_ratio": vol_ratio, "mom5_pct": mom5,
+                "reasons": reasons, "outlook": "next 5-10 minutes",
                 "last": last, "ema9": e9, "ema21": e21, "rsi": r,
                 "support": min((c["l"] for c in candles[-30:]), default=None),
                 "resistance": max((c["h"] for c in candles[-30:]), default=None),
