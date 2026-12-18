@@ -571,8 +571,8 @@ async function loadP2p(){
   list.innerHTML=d.ads.map(a=>{
    const comp=a.completion!=null?Math.round(a.completion*100)+'%':'—';
    const btn=p2pSide==='BUY'
-    ?'<button class="long" style="flex:none;padding:11px 26px" onclick="openExt('https://www.mexc.com/buy-crypto/p2p')">Buy · MEXC</button>'
-    :'<button class="short" style="flex:none;padding:11px 26px" onclick="openExt('https://www.mexc.com/buy-crypto/p2p')">Sell · MEXC</button>';
+    ?'<button class="long" style="flex:none;padding:11px 26px" onclick="openExt(\'https://www.mexc.com/buy-crypto/p2p\')">Buy · MEXC</button>'
+    :'<button class="short" style="flex:none;padding:11px 26px" onclick="openExt(\'https://www.mexc.com/buy-crypto/p2p\')">Sell · MEXC</button>';
    return '<div class="pos"><div class="row between"><b>'+esc(a.merchant)+'</b><span class="muted small">⏱ '+(a.pay_time_limit||15)+' min</span></div>'
     +'<div class="muted small">Trades '+(a.trades??'—')+' · Completion '+comp+(a.merchant_type==='merchant'?' · ✅ Merchant':'')+(a.active_seconds!=null&&a.active_seconds<300?' · 🟢 Online':'')+'</div>'
     +'<div class="big" style="font-size:24px;margin:6px 0">'+esc(d.fiat)+' '+fmt(a.price)+'<span class="muted small"> /'+esc(d.asset)+'</span></div>'
