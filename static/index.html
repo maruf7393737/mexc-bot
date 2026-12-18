@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MEXC Mini App</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0b0714;--card:#170e2ecc;--line:#37215f;--txt:#f3efff;--mut:#b7a8d9;--acc:#7c3aed;--grn:#059669;--red:#e11d48}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--txt);padding-bottom:86px;
+background-image:radial-gradient(620px 320px at 15% -10%,#5b21b655,transparent),radial-gradient(520px 280px at 95% 0,#db277755,transparent);background-attachment:fixed}
+#splash{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:50;transition:opacity .45s}
+#splash .logo{font-size:54px;animation:pulse 1.1s ease-in-out infinite}
+#splash h1{margin:8px 0 2px;font-size:26px}#splash p{color:var(--mut);margin:0;font-size:13px}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 8px}
+header h1{margin:0;font-size:21px}.sub{color:var(--mut);font-size:12px;margin-top:2px}
+.iconbtn{background:#241543;border:1px solid #4c2a85;color:#fff;border-radius:12px;width:42px;height:42px;font-size:18px}
+main{padding:10px 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;backdrop-filter:blur(6px)}
+.card h3{margin:0 0 10px;font-size:16px}
+button{background:#241543;color:#fff;border:1px solid #4c2a85;border-radius:13px;padding:12px 10px;font-size:14px;cursor:pointer}
+button:active{transform:scale(.98)}button:disabled{opacity:.45}
+button.primary{background:linear-gradient(135deg,#7c3aed,#db2777);width:100%;border:none;font-weight:600;padding:14px}
+button.ghost{width:100%}
+button.long{background:var(--grn);border:none;flex:1;font-weight:700;padding:14px}
+button.short{background:var(--red);border:none;flex:1;font-weight:700;padding:14px}
+input,select{width:100%;padding:12px;margin:5px 0 11px;border-radius:11px;border:1px solid #4c2a85;background:#0f0920;color:#fff;font-size:15px}
+label{font-size:12.5px;color:#cbbcf0}
+.row{display:flex;gap:9px;align-items:center}.between{justify-content:space-between}
+.muted{color:var(--mut);font-size:13px}.small{font-size:12px}
+.big{font-size:30px;font-weight:800;letter-spacing:-.5px}
+.tiles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 6px;text-align:center;font-size:13px;cursor:pointer}
+.tile .ic{font-size:24px;display:block;margin-bottom:5px}
+.hide{display:none!important}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;background:#3b1470}
+.badge.ok{background:#064e3b}.badge.off{background:#4c0519}
+.listrow{display:flex;justify-content:space-between;align-items:center;padding:11px 2px;border-top:1px solid var(--line);cursor:pointer}
+.listrow:first-child{border-top:none}
+.up{color:#34d399}.down{color:#fb7185}
+.seg{display:flex;background:#0f0920;border:1px solid #4c2a85;border-radius:12px;padding:3px;margin:6px 0 11px}
+.seg button{flex:1;border:none;background:transparent;padding:9px;border-radius:9px}
+.seg button.on-buy{background:var(--grn);font-weight:700}.seg button.on-sell{background:var(--red);font-weight:700}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin:5px 0 11px}
+.chip{padding:8px 13px;border-radius:99px;font-size:13px}
+.chip.on{background:var(--acc);border-color:var(--acc);font-weight:700}
+pre{white-space:pre-wrap;word-break:break-word;font-family:inherit;margin:0}
+.addr{word-break:break-all;background:#0f0920;border:1px dashed #4c2a85;border-radius:11px;padding:11px;font-size:13px}
+nav{position:fixed;left:0;right:0;bottom:0;background:#120826f2;border-top:1px solid var(--line);display:flex;padding:7px 6px calc(7px + env(safe-area-inset-bottom));z-index:40;backdrop-filter:blur(10px)}
+nav button{flex:1;background:none;border:none;color:var(--mut);font-size:11px;padding:5px 0;border-radius:11px}
+nav button .ic{display:block;font-size:20px;margin-bottom:2px}
+nav button.on{color:#fff;background:#2a1660}
+#sheetWrap{position:fixed;inset:0;background:#000a;z-index:60;display:flex;align-items:flex-end}
+#sheet{background:#1b0f38;width:100%;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));border-top:1px solid #4c2a85;animation:up .22s ease}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+#toast{position:fixed;left:14px;right:14px;bottom:96px;background:#241543;border:1px solid #4c2a85;border-radius:14px;padding:13px 15px;z-index:70;font-size:14px;box-shadow:0 10px 30px #0009}
+a{color:#c4b5fd;text-decoration:none}
+.pos{border-top:1px solid var(--line);padding:11px 0}.pos:first-child{border-top:none}
+.spinner{width:34px;height:34px;border:4px solid #37215f;border-top-color:#a78bfa;border-radius:50%;animation:spin .8s linear infinite;margin:22px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style></head><body>
+
+<div id="splash"><div class="logo">🟣</div><h1>MEXC</h1><p>Spot · Futures · Wallet</p></div>
+
+<header>
+ <div><h1>🟣 MEXC</h1><div class="sub">সবকিছু অ্যাপের ভিতরে · Preview + Confirm</div></div>
+ <button class="iconbtn" onclick="go('settings')" aria-label="Settings">⚙️</button>
+</header>
+
+<main>
+<!-- HOME -->
+<section id="scr-home">
+ <div class="card">
+  <div class="row between"><span class="muted">অ্যাকাউন্ট</span><span id="connBadge" class="badge">…</span></div>
+  <div id="homeBody"><div class="spinner"></div></div>
+ </div>
+ <div class="tiles">
+  <div class="tile" onclick="go('spot')"><span class="ic">💱</span>Spot</div>
+  <div class="tile" onclick="go('futures')"><span class="ic">📈</span>Futures</div>
+  <div class="tile" onclick="go('wallet')"><span class="ic">⬇️</span>Deposit</div>
+  <div class="tile" onclick="go('wallet','withdraw')"><span class="ic">⬆️</span>Withdraw</div>
+  <div class="tile" onclick="go('market')"><span class="ic">📊</span>Market</div>
+  <div class="tile" onclick="go('futures','positions')"><span class="ic">🧾</span>Positions</div>
+ </div>
+ <div class="card" id="homePositionsCard"><h3>খোলা Positions</h3><div id="homePositions" class="muted">—</div></div>
+ <button class="ghost" onclick="loadHome()">🔄 Refresh</button>
+</section>
+
+<!-- CONNECT -->
+<section id="scr-connect" class="hide">
+ <div class="card">
+  <h3>🔌 MEXC অ্যাকাউন্ট connect করো</h3>
+  <p class="muted">নতুন হলে আগে Sign Up করো। অ্যাকাউন্ট থাকলে MEXC-এর নিজের পেজে Login করে captcha/2FA নিজে দাও — এই অ্যাপ কখনো তোমার password/captcha/2FA দেখবে না, চাইবেও না।</p>
+  <div class="row">
+   <button class="long" style="background:#5b21b6" onclick="openExt(state.signup_url)">📝 Sign Up (MEXC)</button>
+   <button class="short" style="background:#831843" onclick="openExt(state.login_url)">🔐 Login (MEXC)</button>
+  </div>
+  <p class="muted small">তারপর MEXC-তে Profile → API Management → Create API Key। Permission: Spot/Futures view + Futures <b>Order placing ON</b>, <b>Withdraw OFF</b>। Futures API-তে KYC-verified অ্যাকাউন্ট লাগে।</p>
+  <label>Access Key</label><input id="accessKey" autocomplete="off" placeholder="mx0...">
+  <label>Secret Key</label><input id="secretKey" type="password" autocomplete="off" placeholder="Secret Key বসাও">
+  <button class="primary" id="connectBtn" onclick="connect()">Connect করো</button>
+  <p class="muted small">Key encrypted সেভ থাকে, কাউকে দেখানো হয় না।</p>
+ </div>
+ <div class="card hide" id="disconnectCard">
+  <h3>✅ Connect আছে</h3>
+  <p class="muted">অ্যাকাউন্ট বদলাতে চাইলে আগে disconnect করো, তারপর নতুন Key বসাও। MEXC থেকেও পুরোনো key delete করে দিও।</p>
+  <button class="ghost" onclick="disconnect()">Disconnect করো</button>
+ </div>
+</section>
+
+<!-- SPOT -->
+<section id="scr-spot" class="hide">
+ <div class="card">
+  <h3>💱 Spot Trade</h3>
+  <label>Coin খোঁজো</label>
+  <input id="spotSearch" placeholder="BTC, ETH, SOL…" oninput="spotPick(this.value)">
+  <div id="spotPicks"></div>
+  <div class="row between"><b id="spotSymbol">BTCUSDT</b><span id="spotPrice" class="muted">দাম লোড হচ্ছে…</span></div>
+  <div class="seg" style="margin-top:11px">
+   <button id="segBuy" class="on-buy" onclick="setSide('BUY')">🟢 Buy</button>
+   <button id="segSell" onclick="setSide('SELL')">🔴 Sell</button>
+  </div>
+  <label>Type</label>
+  <select id="spotType" onchange="spotTypeChange()"><option>MARKET</option><option>LIMIT</option></select>
+  <label id="spotAmtLabel">পরিমাণ (USDT)</label>
+  <input id="spotAmount" inputmode="decimal" placeholder="10">
+  <div id="spotPriceWrap" class="hide"><label>Limit price (USDT)</label>
+  <input id="spotPriceIn" inputmode="decimal"></div>
+  <button class="primary" onclick="previewSpot()">Preview দেখো</button>
+ </div>
+ <div class="card"><h3>আমার Spot Balance</h3><div id="spotBalances" class="muted">—</div></div>
+ <div class="card"><h3>খোলা Spot Orders</h3><div id="spotOrders" class="muted">—</div></div>
+</section>
+
+<!-- FUTURES -->
+<section id="scr-futures" class="hide">
+ <div class="card">
+  <div class="row between"><h3 style="margin:0">📈 Futures</h3><span id="futBal" class="muted">—</span></div>
+  <label>Coin খোঁজো</label>
+  <input id="futSearch" placeholder="BTC, ETH, SOL…" oninput="futPick(this.value)">
+  <div id="futPicks"></div>
+  <div class="row between"><b id="futSymbol">BTC_USDT</b><span id="futPrice" class="muted">দাম লোড হচ্ছে…</span></div>
+  <label>Margin amount (USDT)</label>
+  <input id="futAmount" inputmode="decimal" placeholder="10">
+  <label>Leverage</label>
+  <div class="chips" id="levChips"></div>
+  <label>Take Profit price (ঐচ্ছিক)</label><input id="futTp" inputmode="decimal">
+  <label>Stop Loss price (ঐচ্ছিক)</label><input id="futSl" inputmode="decimal">
+  <div class="row">
+   <button class="long" onclick="previewFut('long')">🟢 Long</button>
+   <button class="short" onclick="previewFut('short')">🔴 Short</button>
+  </div>
+  <p class="muted small">চাপলেই order যাবে না — আগে Preview, তারপর Confirm।</p>
+ </div>
+ <div class="card" id="futPositionsCard"><h3>আমার Positions</h3><div id="futPositions" class="muted">—</div></div>
+ <div class="card"><h3>খোলা Futures Orders</h3><div id="futOrders" class="muted">—</div></div>
+</section>
+
+<!-- WALLET -->
+<section id="scr-wallet" class="hide">
+ <div class="card" id="depositCard">
+  <h3>⬇️ Deposit</h3>
+  <label>Coin</label><input id="depCoin" value="USDT">
+  <label>Network (যেমন TRC20, BEP20(BSC), ERC20)</label><input id="depNet" placeholder="TRC20">
+  <button class="primary" onclick="deposit()">Deposit address দেখাও</button>
+  <div id="depOut" style="margin-top:11px"></div>
+ </div>
+ <div class="card">
+  <h3>🔁 Spot ⇄ Futures Transfer</h3>
+  <label>দিক</label>
+  <select id="trFrom"><option value="SPOT">Spot → Futures</option><option value="FUTURES">Futures → Spot</option></select>
+  <label>Amount (USDT)</label><input id="trAmount" inputmode="decimal">
+  <button class="primary" onclick="previewTransfer()">Preview দেখো</button>
+ </div>
+ <div class="card" id="withdrawCard">
+  <h3>⬆️ Withdraw</h3>
+  <div id="wdLocked" class="hide">
+   <p>🔒 <b>Withdraw এখন বন্ধ আছে।</b></p>
+   <p class="muted">নিরাপত্তার জন্য বন্ধ রাখা হয়েছে। API Key-তে Withdraw permission OFF রাখাই ভালো — তাহলে কেউ key পেলেও টাকা তুলতে পারবে না। দরকার হলে MEXC app থেকে withdraw করো।</p>
+  </div>
+  <div id="wdForm">
+   <p class="muted small">⚠️ ভুল address/network হলে টাকা ফেরত আসবে না। Exact preview দেখে Confirm করো।</p>
+   <label>Coin</label><input id="wdCoin" value="USDT">
+   <label>Network</label><input id="wdNet" placeholder="TRC20">
+   <label>Address</label><input id="wdAddr">
+   <label>Amount</label><input id="wdAmount" inputmode="decimal">
+   <button class="primary" onclick="previewWithdraw()">Withdraw Preview</button>
+  </div>
+ </div>
+</section>
+
+<!-- MARKET -->
+<section id="scr-market" class="hide">
+ <div class="card">
+  <h3>📊 Market</h3>
+  <input id="mktSearch" placeholder="Coin খোঁজো — BTC, ETH, DOGE…" oninput="loadMarket(this.value)">
+  <div id="mktList"><div class="spinner"></div></div>
+ </div>
+</section>
+
+<!-- SETTINGS / HELP -->
+<section id="scr-settings" class="hide">
+ <div class="card"><h3>⚙️ Settings</h3><div id="settingsBody" class="muted">—</div>
+  <button class="ghost" style="margin-top:10px" onclick="go('connect')">🔌 Connect / Disconnect</button></div>
+ <div class="card"><h3>ℹ️ সাহায্য — API Key বানানো</h3>
+  <p class="muted">১) MEXC-এর নিজের পেজে Login করো, captcha/2FA নিজে দাও।<br>
+  ২) Futures ব্যবহার করলে KYC complete থাকতে হবে।<br>
+  ৩) Profile → API Management → Create API Key।<br>
+  ৪) Permission: Spot/Futures view + Futures Order placing <b>ON</b>, Withdraw <b>OFF</b>।<br>
+  ৫) Note-এ নাম দাও। IP whitelist দিলে ভালো, তবে সার্ভারের IP বদলালে key বন্ধ হয়ে যাবে; IP না বাঁধলে key ৯০ দিনে expire হয়।<br>
+  ৬) Access + Secret Key Connect স্ক্রিনে বসাও। Secret আর কোথাও পাঠিও না।</p>
+  <p class="muted">সব trade-এ Preview → Confirm বাধ্যতামূলক। Auto-trading নেই। এই অ্যাপ কখনো তোমার MEXC password চাইবে না — কেউ চাইলে দিও না।</p>
+ </div>
+</section>
+</main>
+
+<nav id="bottomNav">
+ <button data-scr="home" class="on" onclick="go('home')"><span class="ic">🏠</span>Home</button>
+ <button data-scr="spot" onclick="go('spot')"><span class="ic">💱</span>Spot</button>
+ <button data-scr="futures" onclick="go('futures')"><span class="ic">📈</span>Futures</button>
+ <button data-scr="wallet" onclick="go('wallet')"><span class="ic">👛</span>Wallet</button>
+ <button data-scr="market" onclick="go('market')"><span class="ic">📊</span>Market</button>
+</nav>
+
+<div id="sheetWrap" class="hide"><div id="sheet">
+ <h3 style="margin:0 0 10px">Preview — ভালো করে দেখো</h3>
+ <pre id="previewText"></pre>
+ <div class="row" style="margin-top:16px">
+  <button class="long" id="confirmBtn" onclick="confirmPreview()">✅ Confirm</button>
+  <button class="short" onclick="hidePreview()">বাতিল</button>
+ </div>
+</div></div>
+<div id="toast" class="hide"></div>
+
+<script>
+const tg=window.Telegram?.WebApp; tg?.ready(); tg?.expand();
+const $=id=>document.getElementById(id);
+const state={connected:false,withdrawals:false,signup_url:'https://www.mexc.com/register',
+ login_url:'https://www.mexc.com/login',spotSymbol:'BTCUSDT',futSymbol:'BTC_USDT',
+ side:'BUY',leverage:10,previewId:null,confirming:false,marketLoaded:false};
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function fmt(v){const f=parseFloat(v);if(isNaN(f))return '—';if(f===0)return '0';
+ if(Math.abs(f)>=1000)return f.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ if(Math.abs(f)>=1)return parseFloat(f.toFixed(4)).toString();
+ return parseFloat(f.toFixed(8)).toString();}
+async function api(path,body){
+ const r=await fetch(path,{method:body?'POST':'GET',
+  headers:{'Content-Type':'application/json','X-Telegram-Init-Data':tg?.initData||''},
+  body:body?JSON.stringify(body):undefined});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(d.error||'সমস্যা হয়েছে');return d;}
+let toastTimer;
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.remove('hide');
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add('hide'),5200);}
+function openExt(url){if(tg?.openLink)tg.openLink(url);else window.open(url,'_blank');}
+function go(scr,sub){
+ ['home','connect','spot','futures','wallet','market','settings'].forEach(s=>
+  $('scr-'+s).classList.toggle('hide',s!==scr));
+ document.querySelectorAll('#bottomNav button').forEach(b=>
+  b.classList.toggle('on',b.dataset.scr===scr));
+ window.scrollTo(0,0);
+ if(scr==='home')loadHome();
+ if(scr==='spot')loadSpot();
+ if(scr==='futures')loadFutures(sub);
+ if(scr==='market'&&!state.marketLoaded)loadMarket('');
+ if(scr==='wallet'&&sub==='withdraw')$('withdrawCard').scrollIntoView({behavior:'smooth'});
+ if(scr==='settings')renderSettings();
+}
+function needConnect(){if(state.connected)return false;
+ toast('আগে MEXC অ্যাকাউন্ট connect করো।');go('connect');return true;}
+function posHtml(p){
+ const dir=p.positionType==1?'🟢 LONG':'🔴 SHORT';
+ const pnl=(p.pnl_est===null||p.pnl_est===undefined)?'':
+  ` · PnL <b class="${p.pnl_est>=0?'up':'down'}">${p.pnl_est>=0?'+':''}${fmt(p.pnl_est)} USDT</b>`;
+ return `<div class="pos"><div class="row between"><b>${esc(p.symbol)} ${dir}</b>
+  <button onclick="previewClose('${esc(p.symbol)}','${esc(p.positionId)}')">Close</button></div>
+  <div class="muted small">vol ${fmt(p.holdVol)} · entry ${fmt(p.holdAvgPrice)}`+
+  (p.mark_price?` · mark ${fmt(p.mark_price)}`:'')+` · lev ${esc(p.leverage)}x${pnl}</div></div>`;}
+async function loadHome(){
+ try{const d=await api('/api/home');
+  state.connected=!!d.connected;state.withdrawals=!!d.withdrawals_enabled;
+  if(d.signup_url)state.signup_url=d.signup_url;
+  if(d.login_url)state.login_url=d.login_url;
+  const badge=$('connBadge');
+  badge.textContent=state.connected?'✅ Connect আছে':'❌ Connect নেই';
+  badge.className='badge '+(state.connected?'ok':'off');
+  $('disconnectCard').classList.toggle('hide',!state.connected);
+  applyWithdrawGate();
+  if(!state.connected){
+   $('homeBody').innerHTML=`<p class="muted">MEXC অ্যাকাউন্ট connect করলেই balance, position আর trade এখান থেকে হবে।</p>
+    <button class="primary" onclick="go('connect')">🔌 অ্যাকাউন্ট connect করো</button>`;
+   $('homePositions').textContent='Connect করলে position এখানে দেখাবে।';return;}
+  const s=d.summary||{};
+  const futEq=parseFloat(s.futures_usdt_equity),spotU=parseFloat(s.spot_usdt);
+  const total=(isNaN(futEq)?0:futEq)+(isNaN(spotU)?0:spotU);
+  $('homeBody').innerHTML=
+   `<div class="muted small">মোট USDT (Spot + Futures)</div><div class="big">${fmt(total)} <span class="muted" style="font-size:15px">USDT</span></div>
+    <div class="row between" style="margin-top:8px"><span class="muted">Spot USDT</span><b>${fmt(spotU)}</b></div>
+    <div class="row between"><span class="muted">Futures available</span><b>${fmt(s.futures_usdt_available)} USDT</b></div>
+    <div class="row between"><span class="muted">খোলা position</span><b>${esc(s.positions_count??0)}টা</b></div>`+
+   (d.spot_balances?.length?`<div class="muted small" style="margin-top:8px">Spot: ${d.spot_balances.map(b=>esc(b.asset)+' '+fmt(b.free)).join(' · ')}</div>`:'')+
+   (d.futures_error?`<div class="down small" style="margin-top:8px">⚠️ Futures: ${esc(d.futures_error)}</div>`:'');
+  $('homePositions').innerHTML=d.positions?.length?d.positions.map(posHtml).join(''):'খোলা position নেই।';
+ }catch(e){$('homeBody').innerHTML='<span class="down">⚠️ '+esc(e.message)+'</span>';}}
+function applyWithdrawGate(){
+ $('wdLocked').classList.toggle('hide',state.withdrawals);
+ $('wdForm').classList.toggle('hide',!state.withdrawals);}
+async function connect(){
+ const btn=$('connectBtn');btn.disabled=true;btn.textContent='Connect হচ্ছে…';
+ try{const d=await api('/api/connect',{access_key:$('accessKey').value,secret_key:$('secretKey').value});
+  $('accessKey').value='';$('secretKey').value='';
+  toast('✅ Connect হয়ে গেছে! Balance আছে এমন asset: '+d.assets_with_balance+'টা।');
+  go('home');
+ }catch(e){toast('⚠️ '+e.message);}
+ finally{btn.disabled=false;btn.textContent='Connect করো';}}
+async function disconnect(){
+ try{await api('/api/disconnect',{});state.connected=false;
+  toast('API Key মুছে দেওয়া হয়েছে। MEXC থেকেও key delete করে দিও।');go('home');
+ }catch(e){toast('⚠️ '+e.message);}}
+/* ---- market + pickers ---- */
+let mktTimer;
+async function loadMarket(q){
+ clearTimeout(mktTimer);
+ mktTimer=setTimeout(async()=>{
+  try{const d=await api('/api/market-list?limit=60&q='+encodeURIComponent(q||''));
+   state.marketLoaded=true;
+   $('mktList').innerHTML=d.markets.length?d.markets.map(m=>{
+    const ch=parseFloat(m.change_pct);
+    return `<div class="listrow" onclick="marketTap('${esc(m.symbol)}')">
+     <div><b>${esc(m.base)}</b> <span class="muted small">/USDT</span></div>
+     <div style="text-align:right"><b>${fmt(m.price)}</b><br>
+     <span class="small ${ch>=0?'up':'down'}">${isNaN(ch)?'—':(ch>=0?'+':'')+ch.toFixed(2)+'%'}</span></div></div>`;}).join('')
+    :'<p class="muted">কিছু পাওয়া যায়নি।</p>';
+  }catch(e){$('mktList').innerHTML='<span class="down">⚠️ '+esc(e.message)+'</span>';}
+ },q?260:0);}
+function marketTap(symbol){
+ const base=symbol.replace(/USDT$/,'');
+ showChoice(base,symbol);}
+function showChoice(base,symbol){
+ state.previewId=null;
+ $('previewText').textContent=base+'/USDT — কোথায় trade করবে?';
+ $('confirmBtn').textContent='💱 Spot';
+ $('confirmBtn').disabled=false;
+ $('confirmBtn').onclick=()=>{hidePreview();state.spotSymbol=symbol;go('spot');};
+ const sheet=$('sheet');let futBtn=$('sheetFutBtn');
+ if(!futBtn){futBtn=document.createElement('button');futBtn.id='sheetFutBtn';
+  futBtn.className='primary';futBtn.style.marginTop='9px';sheet.appendChild(futBtn);}
+ futBtn.textContent='📈 Futures';futBtn.classList.remove('hide');
+ futBtn.onclick=()=>{hidePreview();state.futSymbol=base+'_USDT';go('futures');};
+ $('sheetWrap').classList.remove('hide');}
+async function pickList(q,elId,onPick){
+ if(!q||q.length<1){$(elId).innerHTML='';return;}
+ try{const d=await api('/api/market-list?limit=8&q='+encodeURIComponent(q));
+  $(elId).innerHTML=d.markets.map(m=>
+   `<div class="listrow" onclick="${onPick}('${esc(m.symbol)}')"><b>${esc(m.base)}/USDT</b><span>${fmt(m.price)}</span></div>`).join('');
+ }catch(e){$(elId).innerHTML='';}}
+function spotPick(q){pickList(q,'spotPicks','setSpotSymbol');}
+function futPick(q){pickList(q,'futPicks','setFutSymbol');}
+function setSpotSymbol(s){state.spotSymbol=s;$('spotPicks').innerHTML='';$('spotSearch').value='';loadSpot();}
+function setFutSymbol(s){state.futSymbol=s.replace(/USDT$/,'_USDT');$('futPicks').innerHTML='';$('futSearch').value='';loadFutures();}
+/* ---- spot ---- */
+function setSide(side){state.side=side;
+ $('segBuy').className=side==='BUY'?'on-buy':'';
+ $('segSell').className=side==='SELL'?'on-sell':'';
+ $('spotAmtLabel').textContent=side==='BUY'?'পরিমাণ (USDT)':'পরিমাণ (coin)';}
+function spotTypeChange(){$('spotPriceWrap').classList.toggle('hide',$('spotType').value!=='LIMIT');}
+async function loadSpot(){
+ $('spotSymbol').textContent=state.spotSymbol;
+ try{const d=await api('/api/spot?symbol='+encodeURIComponent(state.spotSymbol));
+  state.connected=!!d.connected;
+  $('spotPrice').textContent=d.price?fmt(d.price)+' USDT':(d.price_error||'দাম নেই');
+  $('spotBalances').innerHTML=!d.connected?'Connect করলে balance দেখাবে।':
+   (d.balances.length?d.balances.map(b=>
+    `<div class="listrow"><b>${esc(b.asset)}</b><span>${fmt(b.free)}${parseFloat(b.locked)>0?' (+'+fmt(b.locked)+' locked)':''}</span></div>`).join('')
+    :'Balance খালি।');
+  $('spotOrders').innerHTML=!d.connected?'—':
+   (d.orders_error?'⚠️ '+esc(d.orders_error):
+   (d.open_orders.length?d.open_orders.map(o=>
+    `<div class="pos"><div class="row between"><b>${esc(o.symbol)} ${esc(o.side)} ${esc(o.type)}</b>
+     <button onclick="previewCancelSpot('${esc(o.symbol)}','${esc(o.orderId)}')">বাতিল</button></div>
+     <div class="muted small">qty ${fmt(o.origQty)} · price ${fmt(o.price)} · ID ${esc(o.orderId)}</div></div>`).join('')
+    :'খোলা order নেই।'));
+ }catch(e){toast('⚠️ '+e.message);}}
+function previewSpot(){if(needConnect())return;
+ const amt=$('spotAmount').value;
+ doPreview('spot_order',{symbol:state.spotSymbol,side:state.side,type:$('spotType').value,
+  price:$('spotPriceIn').value||null,
+  quoteOrderQty:state.side==='BUY'?amt:null,quantity:state.side==='SELL'?amt:null});}
+function previewCancelSpot(sym,id){doPreview('spot_cancel',{symbol:sym,order_id:id});}
+/* ---- futures ---- */
+function renderLevChips(){
+ $('levChips').innerHTML=[2,5,10,20,50,100].map(l=>
+  `<button class="chip ${state.leverage===l?'on':''}" onclick="setLev(${l})">${l}x</button>`).join('');}
+function setLev(l){state.leverage=l;renderLevChips();}
+async function loadFutures(sub){
+ renderLevChips();
+ $('futSymbol').textContent=state.futSymbol;
+ try{const d=await api('/api/futures?symbol='+encodeURIComponent(state.futSymbol));
+  state.connected=!!d.connected;
+  $('futPrice').textContent=d.price?fmt(d.price)+' USDT':(d.price_error||'দাম নেই');
+  $('futBal').textContent=d.usdt?('Available '+fmt(d.usdt.available)+' USDT'):'';
+  $('futPositions').innerHTML=!d.connected?'Connect করলে position দেখাবে।':
+   (d.futures_error?'⚠️ '+esc(d.futures_error):
+   (d.positions.length?d.positions.map(posHtml).join(''):'খোলা position নেই।'));
+  $('futOrders').innerHTML=!d.connected?'—':
+   (d.orders_error?'⚠️ '+esc(d.orders_error):
+   (d.open_orders.length?d.open_orders.map(o=>
+    `<div class="pos"><div class="row between"><b>${esc(o.symbol)} vol ${fmt(o.vol)}</b>
+     <button onclick="previewCancelFut('${esc(o.orderId)}')">বাতিল</button></div>
+     <div class="muted small">price ${fmt(o.price)} · lev ${esc(o.leverage)}x · ID ${esc(o.orderId)}</div></div>`).join('')
+    :'খোলা order নেই।'));
+  if(sub==='positions')$('futPositionsCard').scrollIntoView({behavior:'smooth'});
+ }catch(e){toast('⚠️ '+e.message);}}
+function previewFut(dir){if(needConnect())return;
+ doPreview('futures_open',{symbol:state.futSymbol,direction:dir,
+  amount_usdt:$('futAmount').value,leverage:state.leverage,
+  take_profit_price:$('futTp').value||null,stop_loss_price:$('futSl').value||null});}
+function previewClose(sym,pid){doPreview('futures_close',{symbol:sym,position_id:pid});}
+function previewCancelFut(id){doPreview('futures_cancel',{order_ids:[id]});}
+/* ---- wallet ---- */
+async function deposit(){if(needConnect())return;
+ $('depOut').innerHTML='<div class="spinner"></div>';
+ try{const d=await api('/api/deposit-address',{coin:$('depCoin').value,network:$('depNet').value||null});
+  const rows=Array.isArray(d.addresses)?d.addresses:[d.addresses];
+  $('depOut').innerHTML=rows.filter(Boolean).map(a=>
+   `<div class="muted small">${esc(a.coin||'')} · ${esc(a.network||'')}</div>
+    <div class="addr">${esc(a.address||JSON.stringify(a))}</div>
+    ${a.memo?'<div class="muted small">Memo: '+esc(a.memo)+'</div>':''}
+    <button class="ghost" style="margin:8px 0" onclick="copyText('${esc(a.address||'')}')">📋 Address copy করো</button>`).join('')
+   +'<p class="muted small">Network মিলিয়ে নাও — ভুল network-এ পাঠালে টাকা হারাতে পারে।</p>';
+ }catch(e){$('depOut').innerHTML='<span class="down">⚠️ '+esc(e.message)+'</span><p class="muted small">MEXC app থেকে deposit address নাও।</p>';}}
+function copyText(t){if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('📋 Copy হয়েছে।'));
+ else toast(t);}
+function previewTransfer(){if(needConnect())return;
+ doPreview('transfer',{from:$('trFrom').value,asset:'USDT',amount:$('trAmount').value});}
+function previewWithdraw(){if(needConnect())return;
+ doPreview('withdraw',{coin:$('wdCoin').value,network:$('wdNet').value||null,
+  address:$('wdAddr').value,amount:$('wdAmount').value});}
+/* ---- preview / confirm ---- */
+async function doPreview(kind,params){
+ try{const d=await api('/api/preview',{kind,params});
+  state.previewId=d.preview_id;
+  $('previewText').textContent=d.summary;
+  const btn=$('confirmBtn');btn.textContent='✅ Confirm';btn.disabled=false;
+  btn.onclick=confirmPreview;
+  const fb=$('sheetFutBtn');if(fb)fb.classList.add('hide');
+  $('sheetWrap').classList.remove('hide');
+ }catch(e){toast('⚠️ '+e.message);}}
+function hidePreview(){state.previewId=null;$('sheetWrap').classList.add('hide');}
+$('sheetWrap').addEventListener('click',e=>{if(e.target.id==='sheetWrap')hidePreview();});
+async function confirmPreview(){
+ if(!state.previewId||state.confirming)return;
+ state.confirming=true;$('confirmBtn').disabled=true;$('confirmBtn').textContent='পাঠানো হচ্ছে…';
+ try{const d=await api('/api/confirm',{preview_id:state.previewId});
+  hidePreview();
+  toast(d.duplicate_blocked?'ℹ️ অর্ডারটা আগেই পাঠানো হয়েছে, দুবার যায়নি।':'✅ হয়ে গেছে!');
+  loadHome();
+  if(!$('scr-spot').classList.contains('hide'))loadSpot();
+  if(!$('scr-futures').classList.contains('hide'))loadFutures();
+ }catch(e){toast('⚠️ '+e.message);hidePreview();}
+ finally{state.confirming=false;}}
+function renderSettings(){
+ $('settingsBody').innerHTML=
+  `<div class="row between"><span>MEXC অ্যাকাউন্ট</span><b>${state.connected?'✅ Connect আছে':'❌ Connect নেই'}</b></div>
+   <div class="row between"><span>Withdraw</span><b>${state.withdrawals?'চালু':'🔒 বন্ধ (নিরাপত্তা)'}</b></div>
+   <p class="muted small">API Key-তে Withdraw permission OFF রাখো। Futures-এ KYC লাগে। Key expire হলে (IP না বাঁধলে ৯০ দিন) MEXC থেকে renew করে আবার connect করো।</p>`;}
+(async()=>{await loadHome();
+ setTimeout(()=>{const s=$('splash');s.style.opacity='0';setTimeout(()=>s.remove(),480);},650);})();
+</script></body></html>
