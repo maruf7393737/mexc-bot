@@ -230,7 +230,7 @@ a{color:#c4b5fd;text-decoration:none}
 <!-- MARKET -->
 <section id="scr-market" class="hide">
  <div class="card">
-  <h3>📊 Market</h3>
+  <div class="row between"><h3 style="margin:0">📊 Market</h3><span class="badge ok">● LIVE</span></div>
   <input id="mktSearch" placeholder="Coin খোঁজো — BTC, ETH, DOGE…" oninput="loadMarket(this.value)">
   <div id="mktList"><div class="spinner"></div></div>
  </div>
@@ -344,6 +344,8 @@ function go(scr,sub){
  if(scr==='market'&&!state.marketLoaded)loadMarket('');
  if(scr==='p2p')loadP2p();
  if(scr==='wallet')loadWallet();
+ clearInterval(mktLiveTimer);
+ if(scr==='market'){mktLiveTimer=setInterval(()=>{if(!$('scr-market').classList.contains('hide'))loadMarket($('mktSearch').value);},5000);}
  if(scr==='wallet'&&sub==='withdraw')$('withdrawCard').scrollIntoView({behavior:'smooth'});
  if(scr==='settings')renderSettings();
 }
@@ -399,17 +401,20 @@ async function disconnect(){
   toast('API Key মুছে দেওয়া হয়েছে। MEXC থেকেও key delete করে দিও।');go('home');
  }catch(e){toast('⚠️ '+e.message);}}
 /* ---- market + pickers ---- */
-let mktTimer;
+let mktTimer,mktLiveTimer=null;const lastPrices={};
 async function loadMarket(q){
  clearTimeout(mktTimer);
  mktTimer=setTimeout(async()=>{
   try{const d=await api('/api/market-list?limit=60&q='+encodeURIComponent(q||''));
    state.marketLoaded=true;
    $('mktList').innerHTML=d.markets.length?d.markets.map(m=>{
-    const ch=parseFloat(m.change_pct);
+    const ch=parseFloat(m.change_pct),pr=parseFloat(m.price);
+    const flash=lastPrices[m.symbol]!=null&&pr!==lastPrices[m.symbol]
+     ?(pr>lastPrices[m.symbol]?'color:#34d399':'color:#fb7185'):'';
+    lastPrices[m.symbol]=pr;
     return `<div class="listrow" onclick="marketTap('${esc(m.symbol)}')">
      <div><b>${esc(m.base)}</b> <span class="muted small">/USDT</span></div>
-     <div style="text-align:right"><b>${fmt(m.price)}</b><br>
+     <div style="text-align:right"><b style="${flash}">${fmt(m.price)}</b><br>
      <span class="small ${ch>=0?'up':'down'}">${isNaN(ch)?'—':(ch>=0?'+':'')+ch.toFixed(2)+'%'}</span></div></div>`;}).join('')
     :'<p class="muted">কিছু পাওয়া যায়নি।</p>';
   }catch(e){$('mktList').innerHTML='<span class="down">⚠️ '+esc(e.message)+'</span>';}
