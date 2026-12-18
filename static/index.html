@@ -5,7 +5,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--bg:#0b0714;--card:#170e2ecc;--line:#37215f;--txt:#f3efff;--mut:#b7a8d9;--acc:#7c3aed;--grn:#059669;--red:#e11d48}
+:root{--bg:#0b0714;--card:#170e2ecc;--line:#37215f;--txt:#f3efff;--mut:#b7a8d9;--acc:#db2777;--grn:#059669;--red:#e11d48}
 body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--txt);padding-bottom:86px;
 background-image:radial-gradient(620px 320px at 15% -10%,#5b21b655,transparent),radial-gradient(520px 280px at 95% 0,#db277755,transparent);background-attachment:fixed}
 #splash{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:50;transition:opacity .45s}
@@ -20,7 +20,7 @@ main{padding:10px 14px}
 .card h3{margin:0 0 10px;font-size:16px}
 button{background:#241543;color:#fff;border:1px solid #4c2a85;border-radius:13px;padding:12px 10px;font-size:14px;cursor:pointer}
 button:active{transform:scale(.98)}button:disabled{opacity:.45}
-button.primary{background:linear-gradient(135deg,#7c3aed,#db2777);width:100%;border:none;font-weight:600;padding:14px}
+button.primary{background:linear-gradient(135deg,#7c3aed,#ec4899);width:100%;border:none;font-weight:600;padding:14px}
 button.ghost{width:100%}
 button.long{background:var(--grn);border:none;flex:1;font-weight:700;padding:14px}
 button.short{background:var(--red);border:none;flex:1;font-weight:700;padding:14px}
@@ -60,10 +60,12 @@ a{color:#c4b5fd;text-decoration:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 </style></head><body>
 
-<div id="splash"><div class="logo">🟣</div><h1>MEXC</h1><p>Spot · Futures · Wallet</p></div>
+<div id="splash"><div class="logo"><span style="display:inline-flex;width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#ec4899);align-items:center;justify-content:center;font-weight:900;font-size:46px;color:#fff;box-shadow:0 10px 34px #ec489977">M</span></div><h1>MEXC</h1><p>Spot · Futures · Wallet</p></div>
 
 <header>
- <div><h1>🟣 MEXC</h1><div class="sub">সবকিছু অ্যাপের ভিতরে · Preview + Confirm</div></div>
+ <div><h1><span style="display:inline-flex;width:34px;height:34px;border-radius:50%;vertical-align:-9px;
+background:linear-gradient(135deg,#7c3aed,#ec4899);align-items:center;justify-content:center;
+font-weight:900;font-size:19px;color:#fff;box-shadow:0 4px 16px #ec489966">M</span> <span style="background:linear-gradient(90deg,#a78bfa,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent">MEXC</span></h1><div class="sub">সবকিছু অ্যাপের ভিতরে · Preview + Confirm</div></div>
  <button class="iconbtn" onclick="go('settings')" aria-label="Settings">⚙️</button>
 </header>
 
@@ -179,7 +181,7 @@ a{color:#c4b5fd;text-decoration:none}
   <input id="depCoin" value="USDT" oninput="coinSearch(this.value,'depPicks','depCoin','depNet')">
   <div class="chips" id="depChips"></div><div id="depPicks"></div>
   <label>Network select করো</label>
-  <select id="depNet"></select>
+  <input type="hidden" id="depNet"><div id="depNetList"></div>
   <button class="primary" onclick="deposit()">Deposit address দেখাও</button>
   <div id="depOut" style="margin-top:11px"></div>
  </div>
@@ -218,7 +220,7 @@ a{color:#c4b5fd;text-decoration:none}
    <input id="wdCoin" value="USDT" oninput="coinSearch(this.value,'wdPicks','wdCoin','wdNet')">
    <div class="chips" id="wdChips"></div><div id="wdPicks"></div>
    <label>Network select করো</label>
-   <select id="wdNet"></select>
+   <input type="hidden" id="wdNet"><div id="wdNetList"></div>
    <label>Address</label><input id="wdAddr">
    <label>Amount</label><input id="wdAmount" inputmode="decimal">
    <button class="primary" onclick="previewWithdraw()">Withdraw Preview</button>
@@ -622,13 +624,34 @@ function renderCoinChips(){
   `<button class="chip" onclick="pickCoin('${c}','${inputId}','${netId}')">${c}</button>`).join('');
  $('depChips').innerHTML=html('depCoin','depNet');
  $('wdChips').innerHTML=html('wdCoin','wdNet');}
+const NET_ICONS={'BNB':'🟡','Tron':'🔴','Ethereum':'◆','APTOS':'⬛','Arbitrum':'🔷','Solana':'🟣','Polygon':'🟪','Avalanche':'🔺','Optimism':'⭕','Toncoin':'💎','CELO':'🟢','Kaia':'🟦','Polkadot':'⚪','PLASMA':'🟠','Conflux':'🔵'};
+function netIcon(n){for(const k in NET_ICONS)if(n.startsWith(k))return NET_ICONS[k];return '🌐';}
+function renderNets(netId,nets){
+ const list=$(netId+'List');if(!list)return;
+ if(nets.length&&!nets.some(n=>n.network===$(netId).value))$(netId).value=nets[0].network;
+ list.innerHTML=nets.map(n=>{
+  const on=$(netId).value===n.network;
+  return `<div onclick="selNet('${netId}',this.dataset.net)" data-net="${esc(n.network)}"
+   style="display:flex;align-items:center;gap:13px;padding:13px 4px;margin:2px 0;
+   border-bottom:1px solid #2a1b47;cursor:pointer;${on?'background:#1d1038;border-radius:12px;':''}">
+   <div style="width:42px;height:42px;border-radius:50%;background:#241243;display:flex;
+    align-items:center;justify-content:center;font-size:20px;flex:none">${netIcon(n.network)}</div>
+   <div style="flex:1"><b>${esc(n.network)}</b>
+    <div class="muted small">Fee: ${n.fee!=null?fmt(n.fee):'—'}${n.min_withdraw?' · min '+fmt(n.min_withdraw):''}</div></div>
+   <div style="width:22px;height:22px;border-radius:50%;flex:none;
+    border:2px solid ${on?'#a78bfa':'#5b4a7d'};${on?'background:#7c3aed;':''}"></div></div>`;}).join('');}
+function selNet(netId,net){$(netId).value=net;
+ const rows=$(netId+'List').children;
+ for(const r of rows){const on=r.dataset.net===net;
+  r.style.background=on?'#1d1038':'';r.style.borderRadius=on?'12px':'';
+  const dot=r.lastElementChild;dot.style.borderColor=on?'#a78bfa':'#5b4a7d';
+  dot.style.background=on?'#7c3aed':'';}}
 async function pickCoin(coin,inputId,netId){
  $(inputId).value=coin;
  const picks=inputId==='depCoin'?'depPicks':'wdPicks';$(picks).innerHTML='';
  try{const d=await api('/api/coin-networks?coin='+encodeURIComponent(coin));
-  $(netId).innerHTML=d.networks.map(n=>
-   `<option value="${esc(n.network)}">${esc(n.network)}${n.fee?' · fee '+fmt(n.fee):''}${n.min_withdraw?' · min '+fmt(n.min_withdraw):''}</option>`).join('');
- }catch(e){$(netId).innerHTML='<option>TRC20</option><option>BEP20(BSC)</option><option>ERC20</option>';}}
+  renderNets(netId,d.networks);
+ }catch(e){renderNets(netId,[{network:'Tron(TRC20)'},{network:'BNB Smart Chain(BEP20)'},{network:'Ethereum(ERC20)'}]);}}
 async function coinSearch(q,picksId,inputId,netId){
  if(!q||q.length<1){$(picksId).innerHTML='';return;}
  try{const d=await api('/api/market-list?limit=8&q='+encodeURIComponent(q));
@@ -637,8 +660,8 @@ async function coinSearch(q,picksId,inputId,netId){
  }catch(e){$(picksId).innerHTML='';}}
 async function loadWallet(){
  renderCoinChips();
- if(!$('depNet').options.length)pickCoin('USDT','depCoin','depNet');
- if(!$('wdNet').options.length)pickCoin('USDT','wdCoin','wdNet');
+ if(!$('depNet').value)pickCoin('USDT','depCoin','depNet');
+ if(!$('wdNet').value)pickCoin('USDT','wdCoin','wdNet');
  try{const d=await api('/api/home');const s=d.summary||{};
   walletBals.spot=parseFloat(s.spot_usdt)||0;
   walletBals.futures=parseFloat(s.futures_usdt_available)||0;
