@@ -147,6 +147,9 @@ class MexcClient:
     def spot_open_orders(self, symbol: str | None = None):
         return self._spot("GET", "/api/v3/openOrders", {"symbol": symbol})
 
+    def capital_config(self):
+        return self._spot("GET", "/api/v3/capital/config/getall")
+
     def deposit_address(self, coin: str, network: str | None = None):
         return self._spot("GET", "/api/v3/capital/deposit/address",
                           {"coin": coin, "network": network})
