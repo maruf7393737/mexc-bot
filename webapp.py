@@ -17,6 +17,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from mexc_client import MexcError
+from p2p import search_ads as p2p_search_ads
 from service import Service
 from store import StoreError
 
@@ -130,6 +131,13 @@ def make_handler(service: Service, bot_token: str | None = None):
                                                            body.get("params") or {}))
                 if parsed.path == "/api/confirm":
                     return self._send(200, service.confirm(uid, body.get("preview_id", "")))
+                if parsed.path == "/api/p2p-ads":
+                    return self._send(200, p2p_search_ads(
+                        asset=body.get("asset", "USDT"),
+                        fiat=body.get("fiat", "BDT"),
+                        trade_type=body.get("trade_type", "BUY"),
+                        pay_types=body.get("pay_types") or [],
+                        amount=body.get("amount")))
                 if parsed.path == "/api/deposit-address":
                     return self._send(200, {"addresses": service.deposit_address(
                         uid, body.get("coin", "USDT"), body.get("network"))})
