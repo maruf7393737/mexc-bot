@@ -198,6 +198,20 @@ a{color:#c4b5fd;text-decoration:none}
  </div>
 </section>
 
+<!-- P2P -->
+<section id="scr-p2p" class="hide">
+ <div class="card">
+  <h3>🤝 P2P Buy / Sell</h3>
+  <p class="muted">MEXC P2P-তে USDT, USDC, BTC, ETH কেনাবেচা হয়। নিচের বাটনে ট্যাপ করলে MEXC-এর official P2P পেজ খুলবে, সেখানে Buy/Sell tab থেকে ad বেছে order করো। Login, payment আর 2FA MEXC-এর পেজেই নিজে দাও।</p>
+  <div class="row">
+   <button class="long" onclick="openExt('https://www.mexc.com/buy-crypto/p2p')">🟢 Buy (কিনো)</button>
+   <button class="short" onclick="openExt('https://www.mexc.com/buy-crypto/p2p')">🔴 Sell (বেচো)</button>
+  </div>
+  <p class="muted" style="margin-top:10px">⚠️ Sell-এর সময় টাকা নিজের অ্যাকাউন্টে পাওয়া নিশ্চিত না হয়ে crypto release করো না। Screenshot প্রমাণ না।</p>
+  <p class="muted">বটের ভিতরেই P2P ads/orders manage করা MEXC merchant API দিয়ে হয়, তার জন্য Merchant Center-এর document লাগবে।</p>
+ </div>
+</section>
+
 <!-- SETTINGS / HELP -->
 <section id="scr-settings" class="hide">
  <div class="card"><h3>⚙️ Settings</h3><div id="settingsBody" class="muted">—</div>
@@ -220,6 +234,7 @@ a{color:#c4b5fd;text-decoration:none}
  <button data-scr="futures" onclick="go('futures')"><span class="ic">📈</span>Futures</button>
  <button data-scr="wallet" onclick="go('wallet')"><span class="ic">👛</span>Wallet</button>
  <button data-scr="market" onclick="go('market')"><span class="ic">📊</span>Market</button>
+ <button data-scr="p2p" onclick="go('p2p')"><span class="ic">🤝</span>P2P</button>
 </nav>
 
 <div id="sheetWrap" class="hide"><div id="sheet">
@@ -254,7 +269,7 @@ function toast(msg){const t=$('toast');t.textContent=msg;t.classList.remove('hid
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add('hide'),5200);}
 function openExt(url){if(tg?.openLink)tg.openLink(url);else window.open(url,'_blank');}
 function go(scr,sub){
- ['home','connect','spot','futures','wallet','market','settings'].forEach(s=>
+ ['home','connect','spot','futures','wallet','market','p2p','settings'].forEach(s=>
   $('scr-'+s).classList.toggle('hide',s!==scr));
  document.querySelectorAll('#bottomNav button').forEach(b=>
   b.classList.toggle('on',b.dataset.scr===scr));
