@@ -202,15 +202,41 @@ a{color:#c4b5fd;text-decoration:none}
 <section id="scr-p2p" class="hide">
  <div class="card">
   <h3>🤝 P2P Buy / Sell</h3>
-  <p class="muted">MEXC P2P-তে USDT, USDC, BTC, ETH কেনাবেচা হয়। নিচের বাটনে ট্যাপ করলে MEXC-এর official P2P পেজ খুলবে, সেখানে Buy/Sell tab থেকে ad বেছে order করো। Login, payment আর 2FA MEXC-এর পেজেই নিজে দাও।</p>
-  <div class="row">
-   <button class="long" onclick="openExt('https://www.mexc.com/buy-crypto/p2p')">🟢 Buy (কিনো)</button>
-   <button class="short" onclick="openExt('https://www.mexc.com/buy-crypto/p2p')">🔴 Sell (বেচো)</button>
+  <div class="seg">
+   <button id="p2pBuyBtn" class="on-buy" onclick="setP2pSide('BUY')">Buy</button>
+   <button id="p2pSellBtn" onclick="setP2pSide('SELL')">Sell</button>
   </div>
-  <p class="muted" style="margin-top:10px">⚠️ Sell-এর সময় টাকা নিজের অ্যাকাউন্টে পাওয়া নিশ্চিত না হয়ে crypto release করো না। Screenshot প্রমাণ না।</p>
-  <p class="muted">বটের ভিতরেই P2P ads/orders manage করা MEXC merchant API দিয়ে হয়, তার জন্য Merchant Center-এর document লাগবে।</p>
+  <div class="row">
+   <div style="flex:1"><label>Coin</label>
+    <select id="p2pAsset" onchange="loadP2p()">
+     <option>USDT</option><option>USDC</option><option>BTC</option>
+     <option>ETH</option><option>BNB</option><option>FDUSD</option>
+    </select></div>
+   <div style="flex:1"><label>Currency</label>
+    <select id="p2pFiat" onchange="loadP2p()">
+     <option selected>BDT</option><option>USD</option><option>EUR</option>
+     <option>GBP</option><option>INR</option><option>PKR</option>
+     <option>NGN</option><option>AED</option>
+    </select></div>
+  </div>
+  <label>Payment method</label>
+  <div class="chips" id="p2pPayChips">
+   <button class="chip on" data-pay="" onclick="setP2pPay(this)">সব</button>
+   <button class="chip" data-pay="bKash" onclick="setP2pPay(this)">bKash</button>
+   <button class="chip" data-pay="Nagad" onclick="setP2pPay(this)">Nagad</button>
+   <button class="chip" data-pay="Rocket" onclick="setP2pPay(this)">Rocket</button>
+   <button class="chip" data-pay="Bank" onclick="setP2pPay(this)">Bank Transfer</button>
+   <button class="chip" data-pay="Cash" onclick="setP2pPay(this)">Cash</button>
+  </div>
+  <label>Amount (fiat, optional)</label>
+  <input id="p2pAmount" type="number" inputmode="decimal" placeholder="যেমন 10000">
+  <label style="display:flex;gap:8px;align-items:center;margin:4px 0 11px"><input type="checkbox" id="p2pMerchant" style="width:auto;margin:0" onchange="loadP2p()"> শুধু verified merchant</label>
+  <button class="primary" onclick="loadP2p()">🔎 Ads খোঁজো / Refresh</button>
+  <p class="muted small" style="margin-top:9px">Live ads Binance P2P থেকে। Buy/Sell বাটনে ট্যাপ করলে Binance P2P খুলবে, সেখানে login করে order সম্পন্ন করো। Sell-এ টাকা নিজের অ্যাকাউন্টে না পেয়ে crypto release করো না।</p>
  </div>
+ <div class="card"><div id="p2pList"><div class="spinner"></div></div></div>
 </section>
+
 
 <!-- SETTINGS / HELP -->
 <section id="scr-settings" class="hide">
@@ -278,6 +304,7 @@ function go(scr,sub){
  if(scr==='spot')loadSpot();
  if(scr==='futures')loadFutures(sub);
  if(scr==='market'&&!state.marketLoaded)loadMarket('');
+ if(scr==='p2p')loadP2p();
  if(scr==='wallet'&&sub==='withdraw')$('withdrawCard').scrollIntoView({behavior:'smooth'});
  if(scr==='settings')renderSettings();
 }
@@ -481,4 +508,32 @@ function renderSettings(){
    <p class="muted small">API Key-তে Withdraw permission OFF রাখো। Futures-এ KYC লাগে। Key expire হলে (IP না বাঁধলে ৯০ দিন) MEXC থেকে renew করে আবার connect করো।</p>`;}
 (async()=>{await loadHome();
  setTimeout(()=>{const s=$('splash');s.style.opacity='0';setTimeout(()=>s.remove(),480);},650);})();
+let p2pSide='BUY',p2pPay='';
+function setP2pSide(side){p2pSide=side;
+ $('p2pBuyBtn').className=side==='BUY'?'on-buy':'';
+ $('p2pSellBtn').className=side==='SELL'?'on-sell':'';
+ loadP2p();}
+function setP2pPay(el){p2pPay=el.dataset.pay;
+ document.querySelectorAll('#p2pPayChips .chip').forEach(c=>c.classList.toggle('on',c===el));
+ loadP2p();}
+async function loadP2p(){
+ const list=$('p2pList');list.innerHTML='<div class="spinner"></div>';
+ try{
+  const d=await api('/api/p2p-ads',{asset:$('p2pAsset').value,fiat:$('p2pFiat').value,
+   trade_type:p2pSide,pay_types:p2pPay?[p2pPay]:[],
+   amount:$('p2pAmount').value||null,merchant_only:$('p2pMerchant').checked});
+  if(!d.ads.length){list.innerHTML='<p class="muted">কোনো ad পাওয়া যায়নি। Filter বদলে দেখো।</p>';return;}
+  list.innerHTML=d.ads.map(a=>{
+   const comp=a.completion!=null?Math.round(a.completion*100)+'%':'—';
+   const btn=p2pSide==='BUY'
+    ?'<button class="long" style="flex:none;padding:11px 26px" onclick="openExt(\'https://p2p.binance.com/en/trade/buy/'+d.asset+'?fiat='+d.fiat+'\')">Buy</button>'
+    :'<button class="short" style="flex:none;padding:11px 26px" onclick="openExt(\'https://p2p.binance.com/en/trade/sell/'+d.asset+'?fiat='+d.fiat+'\')">Sell</button>';
+   return '<div class="pos"><div class="row between"><b>'+esc(a.merchant)+'</b><span class="muted small">⏱ '+(a.pay_time_limit||15)+' min</span></div>'
+    +'<div class="muted small">Trades '+(a.trades??'—')+' · Completion '+comp+(a.merchant_type==='merchant'?' · ✅ Merchant':'')+(a.active_seconds!=null&&a.active_seconds<300?' · 🟢 Online':'')+'</div>'
+    +'<div class="big" style="font-size:24px;margin:6px 0">'+esc(d.fiat)+' '+fmt(a.price)+'<span class="muted small"> /'+esc(d.asset)+'</span></div>'
+    +'<div class="muted small">Limit '+fmt(a.min)+' – '+fmt(a.max)+' '+esc(d.fiat)+'<br>Available '+fmt(a.available)+' '+esc(d.asset)+'</div>'
+    +'<div class="row between" style="margin-top:9px"><span class="badge">'+esc((a.methods||[]).join(', '))+'</span>'+btn+'</div></div>';
+  }).join('');
+ }catch(e){list.innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
+}
 </script></body></html>
