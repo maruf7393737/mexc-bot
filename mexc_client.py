@@ -109,7 +109,9 @@ class MexcClient:
         if signed:
             query = query + "&signature=" + spot_sign(self._secret, query)
         url = f"{self.spot_base}{path}" + (f"?{query}" if query else "")
-        headers = {"X-MEXC-APIKEY": self._access, "Content-Type": "application/json"}
+        headers = {"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
+        if self._access:
+            headers["X-MEXC-APIKEY"] = self._access
         data = self._call(method, url, headers)
         if isinstance(data, dict) and data.get("code") not in (None, 0, "0"):
             raise MexcError(f"MEXC error {data.get('code')}: তথ্য/permission চেক করো।", code=data.get("code"))

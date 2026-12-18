@@ -102,6 +102,10 @@ def make_handler(service: Service, bot_token: str | None = None):
                 if parsed.path == "/api/market":
                     symbol = query.get("symbol", ["BTCUSDT"])[0]
                     return self._send(200, service.market(symbol))
+                if parsed.path == "/api/chart":
+                    return self._send(200, service.chart(
+                        query.get("symbol", ["BTC_USDT"])[0],
+                        query.get("interval", ["15m"])[0]))
                 if parsed.path == "/api/spot":
                     return self._send(200, service.spot_view(
                         uid, query.get("symbol", ["BTCUSDT"])[0]))

@@ -79,8 +79,77 @@ class Service:
         except MexcError as e:
             futures_error = e.bn
         return {"connected": True, "withdrawals_enabled": self.enable_withdrawals,
-                "spot_balances": balances, "futures_assets": futures,
+                "spot_balances": self._valued_balances(balances), "futures_assets": futures,
                 "positions": positions, "futures_error": futures_error}
+
+
+    def _valued_balances(self, balances):
+        """Add USDT value per spot asset using cached public tickers."""
+        prices = {}
+        try:
+            for r in self.market_list("", 200)["markets"]:
+                prices[r["base"]] = float(r["price"] or 0)
+        except Exception:
+            pass
+        out = []
+        for b in balances:
+            qty = float(b.get("free") or 0) + float(b.get("locked") or 0)
+            price = 1.0 if b["asset"] == "USDT" else prices.get(b["asset"])
+            row = dict(b)
+            row["price_usdt"] = price
+            row["value_usdt"] = qty * price if price else None
+            out.append(row)
+        out.sort(key=lambda x: x["value_usdt"] or 0, reverse=True)
+        return out
+
+    def chart(self, symbol: str = "BTC_USDT", interval: str = "15m") -> dict:
+        """Live candles + simple technical analysis (EMA/RSI/trend score).
+
+        Analysis is an indicator summary, not a prediction guarantee.
+        """
+        spot_symbol = str(symbol or "BTC_USDT").replace("_", "").upper()
+        if interval not in ("5m", "15m", "60m", "4h", "1d"):
+            interval = "15m"
+        raw = self._factory("", "").spot_klines(spot_symbol, interval, 100)
+        candles = [{"t": int(k[0]), "o": float(k[1]), "h": float(k[2]),
+                    "l": float(k[3]), "c": float(k[4]), "v": float(k[5])}
+                   for k in raw if len(k) >= 6]
+        closes = [c["c"] for c in candles]
+        def ema(vals, n):
+            if not vals:
+                return None
+            k = 2 / (n + 1); e = vals[0]
+            for v in vals[1:]:
+                e = v * k + e * (1 - k)
+            return e
+        def rsi(vals, n=14):
+            if len(vals) <= n:
+                return None
+            gains = losses = 0.0
+            for i in range(-n, 0):
+                d = vals[i] - vals[i - 1]
+                gains += max(d, 0); losses += max(-d, 0)
+            if losses == 0:
+                return 100.0
+            return 100 - 100 / (1 + (gains / n) / (losses / n))
+        last = closes[-1] if closes else None
+        e9, e21, r = ema(closes, 9), ema(closes, 21), rsi(closes)
+        score = 50.0
+        if e9 and e21:
+            score += 18 if e9 > e21 else -18
+        if last and e21:
+            score += 10 if last > e21 else -10
+        if r is not None:
+            score += (r - 50) * 0.35
+        if len(closes) >= 20:
+            score += max(-12, min(12, (closes[-1] / closes[-20] - 1) * 300))
+        up = max(5, min(95, round(score)))
+        return {"symbol": spot_symbol, "interval": interval, "candles": candles,
+                "last": last, "ema9": e9, "ema21": e21, "rsi": r,
+                "support": min((c["l"] for c in candles[-30:]), default=None),
+                "resistance": max((c["h"] for c in candles[-30:]), default=None),
+                "up_pct": up, "down_pct": 100 - up,
+                "trend": "Up" if up >= 55 else ("Down" if up <= 45 else "Sideways")}
 
     def market(self, symbol: str) -> dict:
         spot_symbol = symbol.replace("_", "").upper()
@@ -155,8 +224,7 @@ class Service:
         data = self.home(telegram_id)
         if not data.get("connected"):
             return data
-        spot_usdt = next((float(b.get("free") or 0) + float(b.get("locked") or 0)
-                          for b in data["spot_balances"] if b["asset"] == "USDT"), 0.0)
+        spot_usdt = sum(float(b.get("value_usdt") or 0) for b in data["spot_balances"])
         fut = self._futures_usdt(data.get("futures_assets"))
         data["summary"] = {
             "spot_usdt": spot_usdt,
@@ -213,10 +281,10 @@ class Service:
         if out["connected"]:
             c = self.client_for(telegram_id)
             account = c.spot_account()
-            out["balances"] = [
+            out["balances"] = self._valued_balances([
                 {"asset": b["asset"], "free": b.get("free"), "locked": b.get("locked")}
                 for b in account.get("balances", [])
-                if float(b.get("free", 0) or 0) > 0 or float(b.get("locked", 0) or 0) > 0]
+                if float(b.get("free", 0) or 0) > 0 or float(b.get("locked", 0) or 0) > 0])
             try:
                 out["open_orders"] = c.spot_open_orders(symbol) or []
             except MexcError as e:
