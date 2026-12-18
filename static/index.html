@@ -142,8 +142,13 @@ a{color:#c4b5fd;text-decoration:none}
   <div class="row between"><b id="futSymbol">BTC_USDT</b><span id="futPrice" class="muted">দাম লোড হচ্ছে…</span></div>
   <label>Margin amount (USDT)</label>
   <input id="futAmount" inputmode="decimal" placeholder="10">
-  <label>Leverage</label>
+  <label>Leverage — <b id="levVal">10x</b></label>
   <div class="chips" id="levChips"></div>
+  <input type="range" id="levSlider" min="1" max="200" step="1" value="10"
+   style="padding:0;accent-color:#7c3aed" oninput="setLev(this.value)">
+  <div class="row between muted small"><span>1x</span><span>টেনে বাড়াও/কমাও</span><span>200x</span></div>
+  <label>নিজের মতো Leverage লেখো</label>
+  <input id="levInput" type="number" min="1" max="200" value="10" oninput="setLev(this.value)">
   <label>Take Profit price (ঐচ্ছিক)</label><input id="futTp" inputmode="decimal">
   <label>Stop Loss price (ঐচ্ছিক)</label><input id="futSl" inputmode="decimal">
   <div class="row">
@@ -151,6 +156,16 @@ a{color:#c4b5fd;text-decoration:none}
    <button class="short" onclick="previewFut('short')">🔴 Short</button>
   </div>
   <p class="muted small">চাপলেই order যাবে না — আগে Preview, তারপর Confirm।</p>
+ </div>
+ <div class="card"><div class="row between"><h3 style="margin:0">📊 Live Chart</h3><span id="chartLive" class="badge ok">● LIVE</span></div>
+  <div class="chips" id="chartChips" style="margin-top:10px">
+   <button class="chip" data-iv="5m" onclick="setChartIv(this)">5m</button>
+   <button class="chip on" data-iv="15m" onclick="setChartIv(this)">15m</button>
+   <button class="chip" data-iv="60m" onclick="setChartIv(this)">1h</button>
+   <button class="chip" data-iv="4h" onclick="setChartIv(this)">4h</button>
+  </div>
+  <canvas id="futChart" width="640" height="300" style="width:100%;height:180px;background:#0f0920;border-radius:12px"></canvas>
+  <div id="chartAnalysis" class="muted" style="margin-top:10px">Analysis লোড হচ্ছে…</div>
  </div>
  <div class="card" id="futPositionsCard"><h3>আমার Positions</h3><div id="futPositions" class="muted">—</div></div>
  <div class="card"><h3>খোলা Futures Orders</h3><div id="futOrders" class="muted">—</div></div>
@@ -160,34 +175,57 @@ a{color:#c4b5fd;text-decoration:none}
 <section id="scr-wallet" class="hide">
  <div class="card" id="depositCard">
   <h3>⬇️ Deposit</h3>
-  <label>Coin</label><input id="depCoin" value="USDT">
-  <label>Network (যেমন TRC20, BEP20(BSC), ERC20)</label><input id="depNet" placeholder="TRC20">
+  <label>Coin — নাম লেখো বা নিচ থেকে বেছে নাও</label>
+  <input id="depCoin" value="USDT" oninput="coinSearch(this.value,'depPicks','depCoin','depNet')">
+  <div class="chips" id="depChips"></div><div id="depPicks"></div>
+  <label>Network select করো</label>
+  <select id="depNet"></select>
   <button class="primary" onclick="deposit()">Deposit address দেখাও</button>
   <div id="depOut" style="margin-top:11px"></div>
  </div>
  <div class="card">
   <h3>🔁 Spot ⇄ Futures Transfer</h3>
+  <div class="row" style="gap:10px;margin-bottom:11px">
+   <div style="flex:1;background:#0f0920;border:1px solid #4c2a85;border-radius:14px;padding:14px">
+    <div class="muted small">Spot balance</div><div class="big" style="font-size:22px" id="trSpotBal">—</div>
+    <div class="muted small">USDT value</div></div>
+   <div style="flex:1;background:#0f0920;border:1px solid #4c2a85;border-radius:14px;padding:14px">
+    <div class="muted small">Futures balance</div><div class="big" style="font-size:22px" id="trFutBal">—</div>
+    <div class="muted small">USDT available</div></div>
+  </div>
   <label>দিক</label>
-  <select id="trFrom"><option value="SPOT">Spot → Futures</option><option value="FUTURES">Futures → Spot</option></select>
-  <label>Amount (USDT)</label><input id="trAmount" inputmode="decimal">
+  <select id="trFrom" onchange="trDirLabel()">
+   <option value="SPOT">Spot → Futures</option>
+   <option value="FUTURES">Futures → Spot</option></select>
+  <p class="muted" id="trDirText">Spot থেকে Futures-এ যাবে।</p>
+  <label>Amount (USDT)</label><input id="trAmount" inputmode="decimal" placeholder="10">
+  <div class="chips">
+   <button class="chip" onclick="trPct(25)">25%</button>
+   <button class="chip" onclick="trPct(50)">50%</button>
+   <button class="chip" onclick="trPct(100)">সব (100%)</button>
+  </div>
   <button class="primary" onclick="previewTransfer()">Preview দেখো</button>
  </div>
  <div class="card" id="withdrawCard">
   <h3>⬆️ Withdraw</h3>
   <div id="wdLocked" class="hide">
    <p>🔒 <b>Withdraw এখন বন্ধ আছে।</b></p>
-   <p class="muted">নিরাপত্তার জন্য বন্ধ রাখা হয়েছে। API Key-তে Withdraw permission OFF রাখাই ভালো — তাহলে কেউ key পেলেও টাকা তুলতে পারবে না। দরকার হলে MEXC app থেকে withdraw করো।</p>
+   <p class="muted">নিরাপত্তার জন্য বন্ধ রাখা হয়েছে। API Key-তে Withdraw permission OFF রাখাই ভালো।</p>
   </div>
   <div id="wdForm">
    <p class="muted small">⚠️ ভুল address/network হলে টাকা ফেরত আসবে না। Exact preview দেখে Confirm করো।</p>
-   <label>Coin</label><input id="wdCoin" value="USDT">
-   <label>Network</label><input id="wdNet" placeholder="TRC20">
+   <label>Coin — নাম লেখো বা নিচ থেকে বেছে নাও</label>
+   <input id="wdCoin" value="USDT" oninput="coinSearch(this.value,'wdPicks','wdCoin','wdNet')">
+   <div class="chips" id="wdChips"></div><div id="wdPicks"></div>
+   <label>Network select করো</label>
+   <select id="wdNet"></select>
    <label>Address</label><input id="wdAddr">
    <label>Amount</label><input id="wdAmount" inputmode="decimal">
    <button class="primary" onclick="previewWithdraw()">Withdraw Preview</button>
   </div>
  </div>
 </section>
+
 
 <!-- MARKET -->
 <section id="scr-market" class="hide">
@@ -232,7 +270,7 @@ a{color:#c4b5fd;text-decoration:none}
   <input id="p2pAmount" type="number" inputmode="decimal" placeholder="যেমন 10000">
   <label style="display:flex;gap:8px;align-items:center;margin:4px 0 11px"><input type="checkbox" id="p2pMerchant" style="width:auto;margin:0" onchange="loadP2p()"> শুধু verified merchant</label>
   <button class="primary" onclick="loadP2p()">🔎 Ads খোঁজো / Refresh</button>
-  <p class="muted small" style="margin-top:9px">Live ads Binance P2P থেকে। Buy/Sell বাটনে ট্যাপ করলে Binance P2P খুলবে, সেখানে login করে order সম্পন্ন করো। Sell-এ টাকা নিজের অ্যাকাউন্টে না পেয়ে crypto release করো না।</p>
+  <p class="muted small" style="margin-top:9px">Ads rate check-এর জন্য। Buy/Sell বাটনে ট্যাপ করলে MEXC P2P খুলবে Telegram-এর ভিতরেই, তোমার connect করা MEXC অ্যাকাউন্টে login করে order সম্পন্ন করো। Sell-এ টাকা নিজের অ্যাকাউন্টে না পেয়ে crypto release করো না।</p>
  </div>
  <div class="card"><div id="p2pList"><div class="spinner"></div></div></div>
 </section>
@@ -293,7 +331,7 @@ async function api(path,body){
 let toastTimer;
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.remove('hide');
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add('hide'),5200);}
-function openExt(url){if(tg?.openLink)tg.openLink(url);else window.open(url,'_blank');}
+function openExt(url){if(tg?.openLink)tg.openLink(url,{try_instant_view:true});else window.open(url,'_blank');}
 function go(scr,sub){
  ['home','connect','spot','futures','wallet','market','p2p','settings'].forEach(s=>
   $('scr-'+s).classList.toggle('hide',s!==scr));
@@ -302,9 +340,10 @@ function go(scr,sub){
  window.scrollTo(0,0);
  if(scr==='home')loadHome();
  if(scr==='spot')loadSpot();
- if(scr==='futures')loadFutures(sub);
+ if(scr==='futures'){loadFutures(sub);loadChart();clearInterval(chartTimer);chartTimer=setInterval(()=>{if(!$('scr-futures').classList.contains('hide'))loadChart();},15000);}
  if(scr==='market'&&!state.marketLoaded)loadMarket('');
  if(scr==='p2p')loadP2p();
+ if(scr==='wallet')loadWallet();
  if(scr==='wallet'&&sub==='withdraw')$('withdrawCard').scrollIntoView({behavior:'smooth'});
  if(scr==='settings')renderSettings();
 }
@@ -340,7 +379,7 @@ async function loadHome(){
     <div class="row between" style="margin-top:8px"><span class="muted">Spot USDT</span><b>${fmt(spotU)}</b></div>
     <div class="row between"><span class="muted">Futures available</span><b>${fmt(s.futures_usdt_available)} USDT</b></div>
     <div class="row between"><span class="muted">খোলা position</span><b>${esc(s.positions_count??0)}টা</b></div>`+
-   (d.spot_balances?.length?`<div class="muted small" style="margin-top:8px">Spot: ${d.spot_balances.map(b=>esc(b.asset)+' '+fmt(b.free)).join(' · ')}</div>`:'')+
+   (d.spot_balances?.length?`<div style="margin-top:10px">${d.spot_balances.map(b=>`<div class="listrow" onclick="spotTap('${esc(b.asset)}')"><b>${esc(b.asset)}</b><span>${fmt(b.free)}${b.value_usdt!=null?' ≈ '+fmt(b.value_usdt)+' USDT':''}</span></div>`).join('')}</div>`:'<div class="muted small" style="margin-top:8px">Spot balance খালি।</div>')+
    (d.futures_error?`<div class="down small" style="margin-top:8px">⚠️ Futures: ${esc(d.futures_error)}</div>`:'');
   $('homePositions').innerHTML=d.positions?.length?d.positions.map(posHtml).join(''):'খোলা position নেই।';
  }catch(e){$('homeBody').innerHTML='<span class="down">⚠️ '+esc(e.message)+'</span>';}}
@@ -413,7 +452,7 @@ async function loadSpot(){
   $('spotPrice').textContent=d.price?fmt(d.price)+' USDT':(d.price_error||'দাম নেই');
   $('spotBalances').innerHTML=!d.connected?'Connect করলে balance দেখাবে।':
    (d.balances.length?d.balances.map(b=>
-    `<div class="listrow"><b>${esc(b.asset)}</b><span>${fmt(b.free)}${parseFloat(b.locked)>0?' (+'+fmt(b.locked)+' locked)':''}</span></div>`).join('')
+    `<div class="listrow" onclick="spotTap('${esc(b.asset)}')"><div><b>${esc(b.asset)}</b><div class="muted small">${fmt(b.free)}${parseFloat(b.locked)>0?' (+'+fmt(b.locked)+' locked)':''}</div></div><span>${b.value_usdt!=null?'≈ '+fmt(b.value_usdt)+' USDT':'—'} ›</span></div>`).join('')
     :'Balance খালি।');
   $('spotOrders').innerHTML=!d.connected?'—':
    (d.orders_error?'⚠️ '+esc(d.orders_error):
@@ -433,7 +472,8 @@ function previewCancelSpot(sym,id){doPreview('spot_cancel',{symbol:sym,order_id:
 function renderLevChips(){
  $('levChips').innerHTML=[2,5,10,20,50,100].map(l=>
   `<button class="chip ${state.leverage===l?'on':''}" onclick="setLev(${l})">${l}x</button>`).join('');}
-function setLev(l){state.leverage=l;renderLevChips();}
+function setLev(l){l=Math.max(1,Math.min(200,parseInt(l)||1));state.leverage=l;
+ $('levVal').textContent=l+'x';$('levSlider').value=l;$('levInput').value=l;renderLevChips();}
 async function loadFutures(sub){
  renderLevChips();
  $('futSymbol').textContent=state.futSymbol;
@@ -536,4 +576,75 @@ async function loadP2p(){
   }).join('');
  }catch(e){list.innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
 }
+
+function spotTap(asset){if(asset==='USDT'){go('spot');return;}
+ state.spotSymbol=asset+'USDT';go('spot');}
+let chartIv='15m',chartTimer=null;
+function setChartIv(el){chartIv=el.dataset.iv;
+ document.querySelectorAll('#chartChips .chip').forEach(c=>c.classList.toggle('on',c===el));
+ loadChart();}
+async function loadChart(){
+ try{const d=await api('/api/chart?symbol='+encodeURIComponent(state.futSymbol)+'&interval='+chartIv);
+  drawChart(d.candles);
+  const up=d.up_pct,down=d.down_pct;
+  $('chartAnalysis').innerHTML=
+   `<div class="row between"><span>Trend: <b>${esc(d.trend)}</b></span><span>RSI ${d.rsi!=null?d.rsi.toFixed(1):'—'}</span></div>
+    <div style="margin:9px 0 4px" class="row between"><span class="up">🟢 Up ${up}%</span><span class="down">🔴 Down ${down}%</span></div>
+    <div style="display:flex;height:12px;border-radius:99px;overflow:hidden"><div style="width:${up}%;background:#059669"></div><div style="width:${down}%;background:#e11d48"></div></div>
+    <div class="muted small" style="margin-top:8px">EMA9 ${fmt(d.ema9)} · EMA21 ${fmt(d.ema21)}<br>Support ${fmt(d.support)} · Resistance ${fmt(d.resistance)}<br>⚠️ এটা indicator analysis, নিশ্চিত prediction না।</div>`;
+ }catch(e){$('chartAnalysis').innerHTML='<span class="down">⚠️ '+esc(e.message)+'</span>';}
+}
+function drawChart(candles){
+ const cv=$('futChart');if(!cv||!candles?.length)return;
+ const ctx=cv.getContext('2d'),W=cv.width,H=cv.height,pad=18;
+ ctx.clearRect(0,0,W,H);
+ const hi=Math.max(...candles.map(c=>c.h)),lo=Math.min(...candles.map(c=>c.l));
+ const y=v=>pad+(hi-v)/(hi-lo||1)*(H-2*pad);
+ const bw=(W-2*pad)/candles.length;
+ candles.forEach((c,i)=>{const x=pad+i*bw+bw/2,up=c.c>=c.o;
+  ctx.strokeStyle=up?'#34d399':'#fb7185';ctx.fillStyle=ctx.strokeStyle;
+  ctx.beginPath();ctx.moveTo(x,y(c.h));ctx.lineTo(x,y(c.l));ctx.stroke();
+  const top=y(Math.max(c.o,c.c)),h=Math.max(2,Math.abs(y(c.o)-y(c.c)));
+  ctx.fillRect(x-bw*0.32,top,bw*0.64,h);});
+ ctx.fillStyle='#b7a8d9';ctx.font='20px system-ui';
+ ctx.fillText(fmt(hi),pad,pad-2);ctx.fillText(fmt(lo),pad,H-4);
+}
+
+const COMMON_COINS=['USDT','BTC','ETH','SOL','BNB','XRP','DOGE','HYPE','USDC','MX'];
+let walletBals={spot:0,futures:0};
+function renderCoinChips(){
+ const html=(inputId,netId)=>COMMON_COINS.map(c=>
+  `<button class="chip" onclick="pickCoin('${c}','${inputId}','${netId}')">${c}</button>`).join('');
+ $('depChips').innerHTML=html('depCoin','depNet');
+ $('wdChips').innerHTML=html('wdCoin','wdNet');}
+async function pickCoin(coin,inputId,netId){
+ $(inputId).value=coin;
+ const picks=inputId==='depCoin'?'depPicks':'wdPicks';$(picks).innerHTML='';
+ try{const d=await api('/api/coin-networks?coin='+encodeURIComponent(coin));
+  $(netId).innerHTML=d.networks.map(n=>
+   `<option value="${esc(n.network)}">${esc(n.network)}${n.fee?' · fee '+fmt(n.fee):''}${n.min_withdraw?' · min '+fmt(n.min_withdraw):''}</option>`).join('');
+ }catch(e){$(netId).innerHTML='<option>TRC20</option><option>BEP20(BSC)</option><option>ERC20</option>';}}
+async function coinSearch(q,picksId,inputId,netId){
+ if(!q||q.length<1){$(picksId).innerHTML='';return;}
+ try{const d=await api('/api/market-list?limit=8&q='+encodeURIComponent(q));
+  $(picksId).innerHTML=d.markets.map(m=>
+   `<div class="listrow" onclick="pickCoin('${esc(m.base)}','${inputId}','${netId}')"><b>${esc(m.base)}</b><span>${fmt(m.price)} USDT</span></div>`).join('');
+ }catch(e){$(picksId).innerHTML='';}}
+async function loadWallet(){
+ renderCoinChips();
+ if(!$('depNet').options.length)pickCoin('USDT','depCoin','depNet');
+ if(!$('wdNet').options.length)pickCoin('USDT','wdCoin','wdNet');
+ try{const d=await api('/api/home');const s=d.summary||{};
+  walletBals.spot=parseFloat(s.spot_usdt)||0;
+  walletBals.futures=parseFloat(s.futures_usdt_available)||0;
+  $('trSpotBal').textContent=fmt(walletBals.spot);
+  $('trFutBal').textContent=fmt(walletBals.futures);
+ }catch(e){}
+ trDirLabel();}
+function trDirLabel(){
+ $('trDirText').textContent=$('trFrom').value==='SPOT'
+  ?'Spot থেকে Futures-এ যাবে। Spot-এ আছে '+fmt(walletBals.spot)+' USDT।'
+  :'Futures থেকে Spot-এ যাবে। Futures-এ আছে '+fmt(walletBals.futures)+' USDT।';}
+function trPct(p){const bal=$('trFrom').value==='SPOT'?walletBals.spot:walletBals.futures;
+ $('trAmount').value=(bal*p/100).toFixed(4).replace(/0+$/,'').replace(/\.$/,'');}
 </script></body></html>
