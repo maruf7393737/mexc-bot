@@ -167,6 +167,28 @@ class Service:
             out["futures_error"] = e.bn
         return out
 
+    def coin_networks(self, telegram_id: int, coin: str) -> dict:
+        coin = str(coin or "USDT").upper()
+        fallback = {"USDT": ["TRC20", "BEP20(BSC)", "ERC20", "SOL", "Arbitrum One"],
+                    "BTC": ["BTC", "BEP20(BSC)", "ERC20"],
+                    "ETH": ["ERC20", "BEP20(BSC)", "Arbitrum One"]}
+        try:
+            rows = self.client_for(telegram_id).capital_config() or []
+            for r in rows:
+                if str(r.get("coin", "")).upper() == coin:
+                    nets = [{"network": n.get("network"),
+                             "deposit": n.get("depositEnable"),
+                             "withdraw": n.get("withdrawEnable"),
+                             "fee": n.get("withdrawFee"),
+                             "min_withdraw": n.get("withdrawMin")}
+                            for n in r.get("networkList") or []]
+                    if nets:
+                        return {"coin": coin, "networks": nets}
+        except Exception:
+            pass
+        return {"coin": coin, "networks": [{"network": n} for n in
+                fallback.get(coin, ["ERC20", "BEP20(BSC)", "TRC20"])]}
+
     def deposit_address(self, telegram_id: int, coin: str, network: str | None):
         return self.client_for(telegram_id).deposit_address(coin.upper(), network or None)
 
@@ -244,7 +266,7 @@ class Service:
         now = time.time()
         with self._lock:
             cache = self._market_cache
-        if not cache or now - cache[0] > 15:
+        if not cache or now - cache[0] > 4:
             raw = self._factory("", "").spot_tickers_24h()
             rows = []
             for r in raw if isinstance(raw, list) else []:
@@ -254,7 +276,7 @@ class Service:
                 rows.append({
                     "symbol": symbol, "base": symbol[:-4],
                     "price": r.get("lastPrice"),
-                    "change_pct": r.get("priceChangePercent"),
+                    "change_pct": (float(r["priceChangePercent"]) * 100 if r.get("priceChangePercent") is not None else None),
                     "quote_volume": r.get("quoteVolume"),
                     "high": r.get("highPrice"), "low": r.get("lowPrice"),
                 })
