@@ -294,6 +294,31 @@ font-weight:900;font-size:19px;color:#fff;box-shadow:0 4px 16px #ec489966">M</sp
 </section>
 </main>
 
+
+<!-- REWARDS -->
+<section id="scr-rewards" class="hide">
+ <div class="card" style="text-align:center">
+  <div style="font-size:44px">🎁</div>
+  <h3>Rewards</h3>
+  <div class="big" id="rwPoints">0</div>
+  <div class="muted">তোমার points</div>
+  <button class="primary" style="margin-top:12px" onclick="claimDaily()">🎁 আজকের Daily Reward নাও (+10)</button>
+  <p class="muted small" id="rwMsg"></p>
+ </div>
+ <div class="card">
+  <h3>🏆 Tasks</h3>
+  <div class="listrow"><span>✅ MEXC account connect করো</span><b>+50</b></div>
+  <div class="listrow"><span>📊 Market-এ live rate দেখো</span><b>+5</b></div>
+  <div class="listrow"><span>🤝 P2P rate check করো</span><b>+5</b></div>
+  <div class="listrow"><span>👥 বন্ধুকে bot invite করো</span><b>+100</b></div>
+ </div>
+ <div class="card">
+  <h3>🎉 MEXC Official Rewards</h3>
+  <p class="muted">MEXC-র আসল bonus, airdrop আর event reward MEXC account-এ জমা হয়।</p>
+  <button class="primary" onclick="openExt('https://www.mexc.com/rewards')">MEXC Rewards Center খোলো</button>
+  <button class="ghost" style="margin-top:9px" onclick="openExt('https://www.mexc.com/events')">MEXC Events দেখো</button>
+ </div>
+</section>
 <nav id="bottomNav">
  <button data-scr="home" class="on" onclick="go('home')"><span class="ic">🏠</span>Home</button>
  <button data-scr="spot" onclick="go('spot')"><span class="ic">💱</span>Spot</button>
@@ -301,6 +326,7 @@ font-weight:900;font-size:19px;color:#fff;box-shadow:0 4px 16px #ec489966">M</sp
  <button data-scr="wallet" onclick="go('wallet')"><span class="ic">👛</span>Wallet</button>
  <button data-scr="market" onclick="go('market')"><span class="ic">📊</span>Market</button>
  <button data-scr="p2p" onclick="go('p2p')"><span class="ic">🤝</span>P2P</button>
+ <button data-scr="rewards" onclick="go('rewards')"><span class="ic">🎁</span>Rewards</button>
 </nav>
 
 <div id="sheetWrap" class="hide"><div id="sheet">
@@ -346,6 +372,7 @@ function go(scr,sub){
  if(scr==='market'&&!state.marketLoaded)loadMarket('');
  if(scr==='p2p')loadP2p();
  if(scr==='wallet')loadWallet();
+ if(scr==='rewards')loadRewards();
  clearInterval(mktLiveTimer);
  if(scr==='market'){mktLiveTimer=setInterval(()=>{if(!$('scr-market').classList.contains('hide'))loadMarket($('mktSearch').value);},5000);}
  if(scr==='wallet'&&sub==='withdraw')$('withdrawCard').scrollIntoView({behavior:'smooth'});
@@ -596,9 +623,12 @@ async function loadChart(){
   const up=d.up_pct,down=d.down_pct;
   $('chartAnalysis').innerHTML=
    `<div class="row between"><span>Trend: <b>${esc(d.trend)}</b></span><span>RSI ${d.rsi!=null?d.rsi.toFixed(1):'—'}</span></div>
+    <div style="margin-top:7px"><b>⏱️ আগামী 5-10 মিনিটে Up যাওয়ার সম্ভাবনা ${up}%</b></div>
     <div style="margin:9px 0 4px" class="row between"><span class="up">🟢 Up ${up}%</span><span class="down">🔴 Down ${down}%</span></div>
     <div style="display:flex;height:12px;border-radius:99px;overflow:hidden"><div style="width:${up}%;background:#059669"></div><div style="width:${down}%;background:#e11d48"></div></div>
-    <div class="muted small" style="margin-top:8px">EMA9 ${fmt(d.ema9)} · EMA21 ${fmt(d.ema21)}<br>Support ${fmt(d.support)} · Resistance ${fmt(d.resistance)}<br>⚠️ এটা indicator analysis, নিশ্চিত prediction না।</div>`;
+    <div class="muted small" style="margin-top:8px">EMA9 ${fmt(d.ema9)} · EMA21 ${fmt(d.ema21)}<br>Support ${fmt(d.support)} · Resistance ${fmt(d.resistance)}<br>
+    ${(d.reasons||[]).map(r=>'• '+esc(r)).join('<br>')}<br>
+    ⚠️ এটা indicator analysis, নিশ্চিত prediction না। নিজের ঝুঁকিতে trade করো।</div>`;
  }catch(e){$('chartAnalysis').innerHTML='<span class="down">⚠️ '+esc(e.message)+'</span>';}
 }
 function drawChart(candles){
@@ -683,4 +713,12 @@ function trDirLabel(){
   :'Futures থেকে Spot-এ যাবে। Futures-এ আছে '+fmt(walletBals.futures)+' USDT।';}
 function trPct(p){const bal=$('trFrom').value==='SPOT'?walletBals.spot:walletBals.futures;
  $('trAmount').value=(bal*p/100).toFixed(4).replace(/0+$/,'').replace(/\.$/,'');}
+
+function rwState(){try{return JSON.parse(localStorage.getItem('rw')||'{"pts":0,"last":""}');}catch(e){return{pts:0,last:''};}}
+function loadRewards(){const r=rwState();$('rwPoints').textContent=r.pts;
+ $('rwMsg').textContent=r.last===new Date().toDateString()?'আজকের reward নেওয়া হয়ে গেছে, কাল আবার এসো।':'';}
+function claimDaily(){const r=rwState(),today=new Date().toDateString();
+ if(r.last===today){toast('আজকের reward আগেই নেওয়া হয়েছে।');return;}
+ r.pts+=10;r.last=today;localStorage.setItem('rw',JSON.stringify(r));
+ loadRewards();toast('🎁 +10 points পেয়েছো!');}
 </script></body></html>
