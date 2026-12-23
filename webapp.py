@@ -13,6 +13,7 @@ import hashlib
 import hmac
 import json
 import os
+import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -35,6 +36,16 @@ def validate_init_data(init_data: str, bot_token: str) -> int | None:
     secret = hmac.new(b"WebAppData", bot_token.encode(), hashlib.sha256).digest()
     calc = hmac.new(secret, check.encode(), hashlib.sha256).hexdigest()
     if not hmac.compare_digest(calc, received):
+        return None
+    # Reject replayed initData: a captured launch string must not stay
+    # valid forever. 24h keeps a Mini App session usable while bounding
+    # the replay window; reopening the app issues fresh initData.
+    try:
+        auth_date = int(pairs.get("auth_date", "0"))
+    except ValueError:
+        return None
+    now = int(time.time())
+    if auth_date <= 0 or auth_date > now + 300 or now - auth_date > 86400:
         return None
     try:
         return int(json.loads(pairs.get("user", "{}"))["id"])
@@ -65,7 +76,10 @@ def make_handler(service: Service, bot_token: str | None = None):
             uid = validate_init_data(self.headers.get("X-Telegram-Init-Data", ""), bot_token)
             if uid:
                 return uid
-            if os.environ.get("ALLOW_DEV_USER", "").lower() == "true":
+            # Dev bypass only when no bot token is configured (local test).
+            # With a token (production) it must never grant access, even if
+            # ALLOW_DEV_USER was left set in the environment.
+            if not bot_token and os.environ.get("ALLOW_DEV_USER", "").lower() == "true":
                 return int(os.environ.get("DEV_TELEGRAM_ID", "1"))
             return None
 
